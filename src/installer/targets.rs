@@ -14,6 +14,15 @@ pub struct InstallTarget {
     pub skills_dir: PathBuf,
 }
 
+/// Destino personalizado vía `--dest`: el DIR ya es el skills dir final,
+/// el programa no agrega ningún subdirectorio. El lock acompaña al dest.
+ pub fn resolve_custom_target(dest_dir: &Path) -> InstallTarget {
+    InstallTarget {
+        folder: "custom".to_string(),
+        skills_dir: dest_dir.to_path_buf(),
+    }
+}
+
 /// Resolve the concrete destination folders where a skill must be installed.
 ///
 /// Each mapped agent (kiro, claude-code, …) resolves to its own folder, so a
@@ -54,6 +63,14 @@ pub fn resolve_install_targets(project_dir: &Path, agents: &[String]) -> Vec<Ins
 mod tests {
     use super::*;
     use std::path::Path;
+
+    #[test]
+    fn resolve_custom_target_uses_dest_as_final_dir() {
+        let t: InstallTarget =
+            resolve_custom_target(Path::new("/tmp/mis-skills"));
+        assert_eq!(t.folder, "custom");
+        assert_eq!(t.skills_dir, Path::new("/tmp/mis-skills"));
+    }
 
     #[test]
     fn resolve_install_targets_universal_fallback() {

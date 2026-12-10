@@ -109,6 +109,7 @@ Si `claude-code` es autodetectado o se pasa con `-a`, `skillindex` escribe un ar
 | `--clear-cache`   | Limpia la caché de skills descargadas                                                                         |
 | `-a`, `--agent`   | Instala solo para IDEs específicos (ej. `cursor`, `claude-code`, `opencode`, `kiro-cli`)                      |
 | `-d`, `--domain`  | Instala un set completo por id (ej. `--domain gentleman-programming`; repetible, se combina con lo detectado) |
+| `--dest <DIR>`    | Instala en el dir final indicado (ej. `--dest ~/.agents/skills`); ignora `-a` y el lock acompaña al dest |
 | `-v`, `--verbose` | Muestra traza de instalación y detalles de errores                                                            |
 | `-h`, `--help`    | Muestra la ayuda                                                                                              |
 
