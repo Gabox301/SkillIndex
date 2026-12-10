@@ -8,7 +8,7 @@ use crate::registry::{
 
 use super::super::download::{materialize_skill_into, update_skills_lock};
 use super::super::helpers::rel_path_from_to;
-use super::super::targets::resolve_install_targets;
+use super::super::targets::{resolve_custom_target, resolve_install_targets};
 use super::super::types::{InstallOptions, InstallResult};
 
 pub async fn install_skill_with_client(
@@ -62,8 +62,26 @@ pub async fn install_skill_with_client(
     // own real copy; `.agents` is used only for the universal destination. A
     // target is skipped when it already exists and matches the registry hash, so
     // only missing or drifted targets are (re)installed.
-    let targets: Vec<crate::installer::InstallTarget> =
-        resolve_install_targets(&project_dir, agents);
+    // `--dest` bypass: DIR ya es el skills dir final y el lock lo acompaña.
+    let (targets, lock_dir): (Vec<crate::installer::InstallTarget>, PathBuf) =
+        if let Some(dest) = &opts.dest_dir {
+            let dest_dir: PathBuf = if dest.is_absolute() {
+                dest.clone()
+            } else {
+                project_dir.join(dest)
+            };
+            if let Err(e) = std::fs::create_dir_all(&dest_dir) {
+                return fail(format!(
+                    "no se pudo crear --dest {}: {e}",
+                    dest_dir.display()
+                ));
+            }
+            (vec![resolve_custom_target(&dest_dir)], dest_dir)
+        } else {
+            let t: Vec<crate::installer::InstallTarget> =
+                resolve_install_targets(&project_dir, agents);
+            (t, project_dir.clone())
+        };
     let mut install_errors: Vec<String> = Vec::new();
     for target in &targets {
         let dest_dir: PathBuf = target.skills_dir.join(&skill_name);
@@ -89,14 +107,18 @@ pub async fn install_skill_with_client(
         };
     }
 
-    if let Err(e) = update_skills_lock(&project_dir, &skill_name, entry) {
+    if let Err(e) = update_skills_lock(&lock_dir, &skill_name, entry) {
         return fail(format!("falló la actualización del lockfile: {e}"));
     }
 
     let destinations: Vec<String> = targets
         .iter()
         .map(|t: &crate::installer::InstallTarget| {
-            rel_path_from_to(&project_dir, &t.skills_dir.join(&skill_name))
+            if opts.dest_dir.is_some() {
+                t.skills_dir.join(&skill_name).display().to_string()
+            } else {
+                rel_path_from_to(&project_dir, &t.skills_dir.join(&skill_name))
+            }
         })
         .collect();
 

@@ -6,6 +6,9 @@ pub use crate::registry::InstallSecurityCheck;
 #[derive(Debug, Clone, Default)]
 pub struct InstallOptions {
     pub project_dir: Option<PathBuf>,
+    /// Directorio final de skills. Cuando está presente se instala solo ahí
+    /// y `skills-lock.json` acompaña a este dir en vez de a `project_dir`.
+    pub dest_dir: Option<PathBuf>,
     pub registry_dir: Option<PathBuf>,
     pub registry_base_url: Option<String>,
     /// Override for the list of registry base URLs, bypassing the version/main

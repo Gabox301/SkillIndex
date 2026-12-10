@@ -39,9 +39,14 @@ pub struct Args {
     #[arg(long = "security")]
     pub security: bool,
 
-    /// Instalar una skill directamente por su path (ej. virgiliojr94/book-to-skill/book-to-skill)
+    /// Instalación directa de una skill por su path (ej. virgiliojr94/book-to-skill/book-to-skill)
     #[arg(value_name = "SKILL")]
     pub skill: Option<String>,
+
+    /// Directorio final de skills (ej. C:\Users\gortega\.agents\skills).
+    /// Cuando se pasa, se ignora la detección/-a y el lock acompaña al dest.
+    #[arg(long = "dest", value_name = "DIR")]
+    pub dest: Option<std::path::PathBuf>,
 }
 
 impl Args {
@@ -151,6 +156,21 @@ mod tests {
     fn domain_defaults_empty() {
         let a: Args = parse(["skillindex"]);
         assert!(a.domain.is_empty());
+    }
+
+    #[test]
+    fn dest_flag_long() {
+        let args: Args = parse(["skillindex", "--dest", "/tmp/mis-skills"]);
+        assert_eq!(
+            args.dest,
+            Some(std::path::PathBuf::from("/tmp/mis-skills"))
+        );
+    }
+
+    #[test]
+    fn dest_defaults_none() {
+        let args: Args = parse(["skillindex"]);
+        assert!(args.dest.is_none());
     }
 
     #[test]

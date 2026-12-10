@@ -13,7 +13,7 @@ use indicatif::{ProgressBar, ProgressStyle};
 use skillindex::args::Args;
 use skillindex::detect::{
     collect_domain_skills, collect_skills, detect_agents, detect_technologies,
-    get_installed_skill_names, partition_combos,
+    get_installed_skill_names, get_installed_skill_names_for_dest, partition_combos,
 };
 use skillindex::display::{
     DisplayCombo, DisplayTechnology, print_detected, print_security_checks, print_skills_list,
@@ -63,17 +63,22 @@ pub async fn run() {
     // Instalación directa de una skill por path (ej. virgiliojr94/book-to-skill)
     if let Some(skill_path) = args.skill.clone() {
         let project_dir: PathBuf = env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
-        let mut resolved_agents: Vec<String> = if args.agent.is_empty() {
+        let dest_dir: Option<PathBuf> =
+            args.dest.clone().map(|d: PathBuf| normalize_dest_dir(&project_dir, &d));
+        let mut resolved_agents: Vec<String> = if dest_dir.is_some() {
+            vec!["custom".to_string()]
+        } else if args.agent.is_empty() {
             detect_agents(&project_dir)
         } else {
             args.agent.clone()
         };
-        if args.agent.is_empty() {
+        if args.agent.is_empty() && dest_dir.is_none() {
             resolved_agents = select_agents_sync(resolved_agents, args.yes);
         }
         let start: Instant = Instant::now();
         let opts: InstallOptions = InstallOptions {
             project_dir: Some(project_dir.clone()),
+            dest_dir: dest_dir.clone(),
             ..Default::default()
         };
         let result: skillindex::installer::InstallResult =
@@ -135,14 +140,18 @@ pub async fn run() {
         detect_result.is_frontend,
     );
 
-    // 2. Agentes — decidir dónde instalar
-    let mut resolved_agents: Vec<String> = if args.agent.is_empty() {
+    // 2. Agentes — decidir dónde instalar (`--dest` lo saltea: DIR final manda)
+    let dest_dir: Option<PathBuf> =
+        args.dest.clone().map(|d: PathBuf| normalize_dest_dir(&project_dir, &d));
+    let mut resolved_agents: Vec<String> = if dest_dir.is_some() {
+        vec!["custom".to_string()]
+    } else if args.agent.is_empty() {
         detect_agents(&project_dir)
     } else {
         args.agent.clone()
     };
 
-    if args.agent.is_empty() {
+    if args.agent.is_empty() && dest_dir.is_none() {
         resolved_agents = select_agents_sync(resolved_agents, args.yes);
     }
 
@@ -187,8 +196,10 @@ pub async fn run() {
     }
 
     // 4. Skills — con o sin seguridad según el check
-    let installed_names: std::collections::HashSet<String> =
-        get_installed_skill_names(&project_dir);
+    let installed_names: std::collections::HashSet<String> = match &dest_dir {
+        Some(d) => get_installed_skill_names_for_dest(d),
+        None => get_installed_skill_names(&project_dir),
+    };
     let mut skills: Vec<skillindex::installer::SkillEntry> = collect_skills(
         &detect_result.detected,
         detect_result.is_frontend,
@@ -231,7 +242,11 @@ pub async fn run() {
 
     if args.dry_run {
         print_skills_list(&skills);
-        log(&dim(&format!("   Agentes: {}", resolved_agents.join(", "))));
+        if let Some(d) = &dest_dir {
+            log(&dim(&format!("   Dest: {}", d.display())));
+        } else {
+            log(&dim(&format!("   Agentes: {}", resolved_agents.join(", "))));
+        }
         log(&dim("   --dry-run: no se instaló nada."));
         log("");
         std::process::exit(0);
@@ -248,6 +263,9 @@ pub async fn run() {
     log("");
     log(&(brand_cyan("   ◆ ") + &bold("Instalando skills...")));
     log(&dim(&format!("   Agentes: {}", resolved_agents.join(", "))));
+    if let Some(d) = &dest_dir {
+        log(&dim(&format!("   Dest: {}", d.display())));
+    }
     log("");
 
     let start: Instant = Instant::now();
@@ -268,6 +286,7 @@ pub async fn run() {
 
         let opts: InstallOptions = InstallOptions {
             project_dir: Some(project_dir.clone()),
+            dest_dir: dest_dir.clone(),
             ..Default::default()
         };
         let res: skillindex::installer::InstallAllResult =
@@ -277,13 +296,22 @@ pub async fn run() {
     } else {
         let opts: InstallOptions = InstallOptions {
             project_dir: Some(project_dir.clone()),
+            dest_dir: dest_dir.clone(),
             ..Default::default()
         };
         install_all(selected_skills.clone(), resolved_agents.clone(), opts).await
     };
 
     let elapsed: u64 = start.elapsed().as_millis() as u64;
-    let claude_cleanup: skillindex::claude::CleanupResult = cleanup_claude_md(&project_dir);
+    // Con `--dest` global no se toca el CLAUDE.md del cwd.
+    let claude_cleanup: skillindex::claude::CleanupResult = if dest_dir.is_some() {
+        skillindex::claude::CleanupResult {
+            cleaned: false,
+            deleted: false,
+        }
+    } else {
+        cleanup_claude_md(&project_dir)
+    };
 
     if claude_cleanup.cleaned {
         if claude_cleanup.deleted {
@@ -304,4 +332,24 @@ pub async fn run() {
         elapsed,
         args.verbose,
     );
+}
+
+/// Normaliza `--dest`: `~` al home, relativa al `project_dir`, absoluta tal cual.
+/// El DIR ya es el skills dir final: no se agrega ningún subdirectorio.
+fn normalize_dest_dir(project_dir: &std::path::Path, raw: &std::path::Path) -> PathBuf {
+    let s: String = raw.to_string_lossy().to_string();
+    if s == "~" || s.starts_with("~/") || s.starts_with("~\\") {
+        if let Some(home) = dirs::home_dir() {
+            let rest: &str = s[1..].trim_start_matches(['/', '\\']);
+            if rest.is_empty() {
+                return home;
+            }
+            return home.join(rest);
+        }
+    }
+    if raw.is_absolute() {
+        raw.to_path_buf()
+    } else {
+        project_dir.join(raw)
+    }
 }

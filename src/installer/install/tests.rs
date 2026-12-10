@@ -518,6 +518,7 @@ async fn install_skill_hash_mismatch_falls_to_second_base() {
 
     let opts: InstallOptions = InstallOptions {
         project_dir: Some(project_dir.clone()),
+        dest_dir: None,
         registry_dir: Some(reg_dir.clone()),
         registry_base_url: None,
         registry_base_urls_override: Some(vec![server1.base_url(), server2.base_url()]),
