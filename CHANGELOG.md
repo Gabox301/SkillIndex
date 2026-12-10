@@ -6,6 +6,30 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Entries start at 3.3.0: earlier releases predate this file.
 
+## [3.4.0] - 2026-12-10
+
+Offline-first installs and an MCP librarian, plus a custom skills dir.
+
+### Added
+
+- **`--dest <DIR>` flag.** Install skills into an explicit final directory
+  (e.g. `--dest ~/.agents/skills`); agent detection is skipped and
+  `skills-lock.json` lives next to the dest.
+- **`bundle-skills` binary + `skills-bundle.tar.gz` release asset.** Packs the
+  hash-verified registry into a deterministic tarball (~19MB, 1122 skills)
+  published with every release via `dist extra-artifacts`.
+- **Offline-first installer.** Resolution order is now local checkout →
+  versioned snapshot (`<cache>/snapshot/vN`, auto-fetched once and fully
+  hash-verified) → download cache → CDN. Installs keep working without
+  network once the snapshot exists; without snapshot or network the error
+  says so explicitly.
+- **`skillindex-mcp` binary (stdio, rmcp).** MCP server exposing the embedded
+  registry: `detect_stack`, `search_skills`, `get_skill` (all offline) and
+  `install_skills` (snapshot-first). Every suggestion exposes `review.status`
+  and `security_check`, so `unreviewed` skills read as pinned-but-unaudited.
+- **`SKILLINDEX_BUNDLE_URL` env var.** Override for the snapshot bundle URL
+  (defaults to the release asset matching the binary).
+
 ## [3.3.0] - 2026-10-25
 
 Supply-chain verification, an honest review status, and two new skills.
