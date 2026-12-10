@@ -111,6 +111,10 @@ pub fn pack_registry_to_tar_gz(registry_dir: &Path, out_path: &Path) -> Result<P
 
 fn main() {
     let args: Args = Args::parse();
+    let cwd: PathBuf = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
+    let out_abs: PathBuf = cwd.join(&args.out);
+    println!("   cwd: {}", cwd.display());
+    println!("   out: {}", out_abs.display());
     let registry_dir: PathBuf = args
         .registry_dir
         .clone()
@@ -124,6 +128,24 @@ fn main() {
     }
     match pack_registry_to_tar_gz(&registry_dir, &args.out) {
         Ok(report) => {
+            // Verificación post-rename: el archivo final debe existir, no estar
+            // vacío y coincidir con el hash reportado (fail loud en CI).
+            let meta: fs::Metadata = fs::metadata(&args.out).map_err(|e| {
+                eprintln!("   ✘ bundle ausente tras publicar: {e}");
+                std::process::exit(1);
+            })
+            .unwrap();
+            let final_sha: String = skillindex::infra::hash::sha256_file(&args.out)
+                .unwrap_or_default();
+            println!(
+                "   final: {} bytes sha256 {}",
+                meta.len(),
+                final_sha
+            );
+            if meta.len() == 0 || final_sha != report.sha256 {
+                eprintln!("   ✘ bundle final inválido (vacío o hash distinto)");
+                std::process::exit(1);
+            }
             println!(
                 "   ✔ bundle: {} skills, {} files -> {} (sha256 {})",
                 report.skills,
