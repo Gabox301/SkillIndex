@@ -90,7 +90,7 @@ pub async fn install_skill_with_client(
         if verdict.ok {
             continue;
         }
-        if let Err(e) = materialize_skill_into(&skill_name, entry, &dest_dir, opts, client).await {
+        if let Err(e) = materialize_skill_into(&skill_name, entry, &dest_dir, opts, client, &registry).await {
             install_errors.push(format!("{}: {e}", target.folder));
         }
     }

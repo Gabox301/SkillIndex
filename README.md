@@ -120,6 +120,7 @@ Si `claude-code` es autodetectado o se pasa con `-a`, `skillindex` escribe un ar
 | `GITHUB_TOKEN` / `GH_TOKEN`    | Token para GitHub: sube la cuota en `raw.githubusercontent.com`, tarballs y `git` del sync. Nunca se envía a jsDelivr ni a otros hosts. |
 | `SKILLINDEX_REGISTRY_BASE_URL` | Override de la URL base del registry (por defecto jsDelivr → GitHub raw).                                                               |
 | `SKILLINDEX_CACHE_DIR`         | Directorio de caché de skills descargadas.                                                                                              |
+| `SKILLINDEX_BUNDLE_URL`        | Override de la URL del bundle offline (`skills-bundle.tar.gz`; por defecto el asset del release).                                       |
 
 ## Agentes soportados
 
@@ -257,6 +258,33 @@ Cuando se usan múltiples tecnologías juntas, `skillindex` detecta **combinacio
 `skillindex` está **escrito en Rust** y usa [skills.sh](https://skills.sh) por debajo — el registro abierto de skills para agentes IA. Las skills son archivos markdown que enseñan a los asistentes IA cómo trabajar con tecnologías específicas, siguiendo mejores prácticas y patrones de los mantenedores oficiales.
 
 Todo el escaneo y detección se ejecuta **100% en local y en Rust**, sin peticiones de red hasta que comienza la instalación. El binario nativo garantiza instalación paralela y progreso en vivo con rendimiento nativo.
+
+### Instalación offline
+
+El primer install con red descarga una vez el snapshot verificado del registry (`skills-bundle.tar.gz`, asset del release) y lo guarda versionado en la caché. Desde entonces, instalar funciona **sin red**: cada skill se verifica contra los hashes del índice embebido antes de copiarse. Si no hay snapshot ni red, el error lo dice explícitamente. La caché se limpia con `--clear-cache` como siempre.
+
+## Servidor MCP (bibliotecario)
+
+`skillindex-mcp` expone el registry como servidor [MCP](https://modelcontextprotocol.io) por stdio — un bibliotecario que ayuda a detectar y sugerir skills apropiadas:
+
+| Tool            | Qué hace                                                                              |
+| --------------- | ------------------------------------------------------------------------------------- |
+| `detect_stack`  | Detecta tecnologías del proyecto y lista skills aplicables (cero red).                |
+| `search_skills` | Busca skills por nombre, repo o contenido, con estado de revisión y seguridad.        |
+| `get_skill`     | Detalle de una skill: archivos, revisión (`approved`/`unreviewed`/…) y security check. |
+| `install_skills`| Instala skills (usa el snapshot offline si existe; acepta `agents` y `dest_dir`).     |
+
+Configuración en tu cliente MCP (ej. Claude Code):
+
+```json
+{
+  "mcpServers": {
+    "skillindex": { "command": "skillindex-mcp" }
+  }
+}
+```
+
+> Las sugerencias siempre exponen `review.status` y `security_check`: `unreviewed` significa fijado por hash pero sin auditar.
 
 ## Requisitos
 
