@@ -52,6 +52,10 @@ name = "sync-skills"
 path = "src/bin/sync_skills.rs"
 
 [[bin]]
+name = "skillindex-mcp"
+path = "src/bin/skillindex_mcp.rs"
+
+[[bin]]
 name = "bundle-skills"
 path = "src/bin/bundle_skills.rs"
 
@@ -69,6 +73,7 @@ path = "src/lib.rs"
 
 [dependencies]
 anyhow = "1.0"
+rmcp = { version = "3", features = ["server", "transport-io", "schemars"] }
 chrono = "0.4"
 clap = { version = "4.5.32", features = ["derive"] }
 crossterm = "0.29.0"
