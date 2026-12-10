@@ -52,6 +52,10 @@ name = "sync-skills"
 path = "src/bin/sync_skills.rs"
 
 [[bin]]
+name = "bundle-skills"
+path = "src/bin/bundle_skills.rs"
+
+[[bin]]
 name = "fendo"
 path = "src/bin/fendo.rs"
 
