@@ -24,9 +24,3 @@ global = "ubuntu-latest"
 
 [dist.github-action-commits]
 "actions/checkout" = "3d3c42e5aac5ba805825da76410c181273ba90b1"
-
-# Snapshot verificado del registry como asset del release: habilita installs
-# offline y alimenta al MCP sin CDN. Se construye con el bin bundle-skills.
-[[dist.extra-artifacts]]
-artifacts = ["target/distrib/skills-bundle.tar.gz"]
-build = ["cargo", "run", "--bin", "bundle-skills", "--", "--out", "target/distrib/skills-bundle.tar.gz"]
