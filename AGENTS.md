@@ -67,7 +67,8 @@ print!("raw output\n");
 
 - Bump `Cargo.toml` + `package.json` + `CHANGELOG.md` together (same version).
 - Tag `vX.Y.Z` on master and push the tag: CI builds the GitHub release
-  (binaries, `.sha256`, offline bundle via the `Bundle` workflow).
+  (binaries, `.sha256`; the offline bundle attaches automatically via the
+  `Bundle` workflow when `Release` succeeds).
 - Publish to registries from release artifacts, never from the working tree:
   `cargo publish` from a clean `git archive` export, and `npm publish` the
   dist-built `skillindex-npm-package.tar.gz` — NOT the root package (its

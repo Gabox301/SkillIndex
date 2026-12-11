@@ -4,8 +4,11 @@
 name: Bundle
 
 on:
-  release:
-    types: [published]
+  # Corre solo cuando el workflow Release termina en éxito con un tag
+  # (los releases creados con GITHUB_TOKEN no disparan `release: published`).
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
   workflow_dispatch:
     inputs:
       tag:
@@ -39,5 +42,12 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="${{ inputs.tag }}"
-          if [ -z "$TAG" ]; then TAG="${{ github.ref_name }}"; fi
+          if [ -z "$TAG" ]; then TAG="${{ github.event.workflow_run.head_branch }}"; fi
+          case "$TAG" in
+            v*) ;;
+            *) echo "not a version tag ($TAG), skipping"; exit 0 ;;
+          esac
+          if [ "${{ github.event.workflow_run.conclusion }}" != "" ] && [ "${{ github.event.workflow_run.conclusion }}" != "success" ]; then
+            echo "Release workflow did not succeed, skipping"; exit 0
+          fi
           gh release upload "$TAG" bundle-out/skills-bundle.tar.gz bundle-out/skills-bundle.tar.gz.sha256 --clobber
