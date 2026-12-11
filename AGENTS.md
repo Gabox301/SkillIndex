@@ -62,3 +62,13 @@ print!("raw output\n");
 
 - The thin npm delegation layer (`index.ts`, `postinstall.mjs`) uses
   `console` directly — that is allowed, it never implements behavior.
+
+## Release
+
+- Bump `Cargo.toml` + `package.json` + `CHANGELOG.md` together (same version).
+- Tag `vX.Y.Z` on master and push the tag: CI builds the GitHub release
+  (binaries, `.sha256`, offline bundle via the `Bundle` workflow).
+- Publish to registries from release artifacts, never from the working tree:
+  `cargo publish` from a clean `git archive` export, and `npm publish` the
+  dist-built `skillindex-npm-package.tar.gz` — NOT the root package (its
+  shim ships no binaries since postinstall was removed).

@@ -6,6 +6,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/)
 and the project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Entries start at 3.3.0: earlier releases predate this file.
 
+## [3.4.1] - 2026-12-11
+
+### Fixed
+
+- **npm distribution that actually installs.** The root-package tarball ships
+  no binaries (postinstall was removed deliberately); from now on the
+  published npm artifact is dist's `skillindex-npm-package.tar.gz`, which
+  downloads the checksum-verified binaries for your platform. No code
+  changes vs 3.4.0.
+
 ## [3.4.0] - 2026-12-10
 
 Offline-first installs and an MCP librarian, plus a custom skills dir.
